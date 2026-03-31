@@ -5,28 +5,95 @@ export default function TransactionForm({ onAddTransaction }) {
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
   const [type, setType] = useState("income");
+  const [errors, setErrors] = useState({
+    description: "",
+    amount: "",
+  });
+
+  const formatThousands = (value) => {
+    if (!value) return "";
+    return new Intl.NumberFormat("es-CO").format(Number(value));
+  };
+
+  const handleDescriptionChange = (e) => {
+    const value = e.target.value;
+
+    const onlyText = value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g, "");
+    setDescription(onlyText);
+
+    setErrors((prev) => ({
+      ...prev,
+      description: "",
+    }));
+  };
+
+  const handleAmountChange = (e) => {
+    const value = e.target.value;
+
+    const onlyNumbers = value.replace(/\D/g, "");
+
+    const formattedValue = formatThousands(onlyNumbers);
+    setAmount(formattedValue);
+
+    setErrors((prev) => ({
+      ...prev,
+      amount: "",
+    }));
+  };
+
+  const validateForm = () => {
+    const newErrors = {
+      description: "",
+      amount: "",
+    };
+
+    const cleanDescription = description.trim();
+    const rawAmount = amount.replace(/\./g, "");
+
+    if (!cleanDescription) {
+      newErrors.description = "La descripción es obligatoria.";
+    } else if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/.test(cleanDescription)) {
+      newErrors.description = "La descripción solo puede contener letras y espacios.";
+    }
+
+    if (!rawAmount) {
+      newErrors.amount = "El monto es obligatorio.";
+    } else if (Number(rawAmount) <= 0) {
+      newErrors.amount = "El monto debe ser mayor que 0.";
+    }
+
+    setErrors(newErrors);
+
+    return !newErrors.description && !newErrors.amount;
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    if (!description.trim() || !amount || Number(amount) <= 0) return;
+    if (!validateForm()) return;
+
+    const numericAmount = Number(amount.replace(/\./g, ""));
 
     onAddTransaction({
       description: description.trim(),
-      amount: Number(amount),
+      amount: numericAmount,
       type,
     });
 
     setDescription("");
     setAmount("");
     setType("income");
+    setErrors({
+      description: "",
+      amount: "",
+    });
   };
 
   return (
     <section className="rounded-3xl border border-slate-800 bg-slate-900/80 p-6 shadow-2xl shadow-slate-950/30">
       <div className="mb-6">
         <p className="text-sm text-slate-400">Nuevo movimiento</p>
-        <h2 className="text-2xl font-bold">Agregar transacción</h2>
+        <h2 className="text-2xl font-bold text-white">Agregar transacción</h2>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -36,22 +103,35 @@ export default function TransactionForm({ onAddTransaction }) {
           </label>
           <input
             type="text"
-            placeholder="Ej. Pago de nómina, mercado, transporte..."
+            placeholder="Ej. Pago de nómina, mercado, transporte"
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            className="w-full rounded-2xl border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none transition focus:border-violet-500 focus:ring-2 focus:ring-violet-500/30"
+            onChange={handleDescriptionChange}
+            className={`w-full rounded-2xl border px-4 py-3 text-white outline-none transition ${errors.description
+              ? "border-red-500 bg-red-500/10 focus:border-red-500 focus:ring-2 focus:ring-red-500/30"
+              : "border-slate-700 bg-slate-800 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/30"
+              }`}
           />
+          {errors.description && (
+            <p className="mt-2 text-sm text-red-400">{errors.description}</p>
+          )}
         </div>
 
         <div>
           <label className="mb-2 block text-sm text-slate-300">Monto</label>
           <input
-            type="number"
-            placeholder="0.00"
+            type="text"
+            inputMode="numeric"
+            placeholder="Ej. 1.000"
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            className="w-full rounded-2xl border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none transition focus:border-violet-500 focus:ring-2 focus:ring-violet-500/30"
+            onChange={handleAmountChange}
+            className={`w-full rounded-2xl border px-4 py-3 text-white outline-none transition ${errors.amount
+              ? "border-red-500 bg-red-500/10 focus:border-red-500 focus:ring-2 focus:ring-red-500/30"
+              : "border-slate-700 bg-slate-800 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/30"
+              }`}
           />
+          {errors.amount && (
+            <p className="mt-2 text-sm text-red-400">{errors.amount}</p>
+          )}
         </div>
 
         <div>
